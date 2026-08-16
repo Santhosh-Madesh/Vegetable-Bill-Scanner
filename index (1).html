@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#16241C" />
+<title>Mandi Scale &middot; Vegetable Billing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=IBM+Plex+Mono:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   Theme: the chalkboard price-board of a produce market —
+   deep chalkboard green, chalk cream ink, a turmeric price-stamp
+   accent, and a tomato "wipe the board" danger colour.
+   ============================================================ */
+:root {
+  --board: #14231A;
+  --board-deep: #0F1B14;
+  --panel: #26332A;
+  --panel-raised: #2F3F34;
+  --chalk: #F4EFDD;
+  --chalk-dim: #B9C2B4;
+  --rule: rgba(244, 239, 221, 0.14);
+  --rule-strong: rgba(244, 239, 221, 0.28);
+  --turmeric: #E8AE3D;
+  --turmeric-ink: #3A2A08;
+  --tomato: #D14A31;
+  --tomato-deep: #A93A26;
+  --leaf: #7CB668;
+  --leaf-deep: #5C9349;
+  --shadow: rgba(0, 0, 0, 0.35);
+
+  --font-display: 'Permanent Marker', cursive;
+  --font-body: 'Work Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --gap: 14px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--board-deep);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(124, 182, 104, 0.08), transparent 45%),
+    radial-gradient(circle at 100% 30%, rgba(232, 174, 61, 0.06), transparent 40%);
+  color: var(--chalk);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button, input { font-family: inherit; }
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--turmeric);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+#app {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0 0 40px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: linear-gradient(var(--board-deep) 70%, transparent);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0.5px;
+  color: var(--turmeric);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+}
+.brand-emoji { font-size: 24px; }
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--chalk);
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  padding: 10px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.icon-btn:active { background: var(--panel-raised); }
+
+.view { padding: 0 16px; display: flex; flex-direction: column; gap: 18px; }
+.view[hidden] { display: none; }
+
+.tag-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--turmeric);
+  font-weight: 600;
+}
+
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+
+.empty-msg {
+  font-size: 14px;
+  color: var(--chalk-dim);
+  text-align: center;
+  padding: 18px 10px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   CARD BASE
+   ============================================================ */
+.scale-card, .veg-buttons-card, .bill-card {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: 0 10px 24px var(--shadow);
+}
+
+/* ============================================================
+   SCALE READER / CAMERA
+   ============================================================ */
+.scale-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.engine-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--chalk-dim);
+  text-align: right;
+}
+.engine-status.is-ready { color: var(--leaf); }
+.engine-status.is-error { color: var(--tomato); }
+
+.camera-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--board-deep);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+
+#camera-feed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--board-deep);
+}
+
+.reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 66%;
+  height: 24%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.reticle-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--turmeric);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
+}
+.reticle-corner.tl { top: -2px; left: -2px; border-right: none; border-bottom: none; border-top-left-radius: 6px; }
+.reticle-corner.tr { top: -2px; right: -2px; border-left: none; border-bottom: none; border-top-right-radius: 6px; }
+.reticle-corner.bl { bottom: -2px; left: -2px; border-right: none; border-top: none; border-bottom-left-radius: 6px; }
+.reticle-corner.br { bottom: -2px; right: -2px; border-left: none; border-top: none; border-bottom-right-radius: 6px; }
+.reticle-label {
+  position: absolute;
+  bottom: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--turmeric);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--board-deep);
+  text-align: center;
+  padding: 20px;
+}
+.camera-placeholder[hidden] { display: none; }
+.camera-placeholder-icon { font-size: 30px; opacity: 0.8; }
+#camera-placeholder-text { color: var(--chalk-dim); font-size: 13px; margin: 0; max-width: 240px; line-height: 1.5; }
+
+.last-weight-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.last-weight-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--chalk-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.last-weight-value {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--chalk);
+  margin-right: auto;
+  padding-left: 8px;
+}
+.invert-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--chalk-dim);
+  cursor: pointer;
+}
+.invert-toggle input { accent-color: var(--turmeric); width: 15px; height: 15px; }
+
+.scale-format-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--rule);
+  flex-wrap: wrap;
+}
+.decimal-places-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--chalk-dim);
+  white-space: nowrap;
+}
+.decimal-places-field input {
+  width: 46px;
+  background: var(--board);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  color: var(--chalk);
+  padding: 5px 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* ============================================================
+   VEGETABLE BUTTONS
+   ============================================================ */
+.veg-buttons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.veg-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: var(--board);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 14px 14px 12px;
+  text-align: left;
+  min-height: 84px;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+.veg-btn:active { transform: scale(0.96); background: var(--panel-raised); }
+.veg-btn:disabled { opacity: 0.45; }
+
+.veg-btn-emoji { font-size: 26px; line-height: 1; }
+.veg-btn-name { font-weight: 700; font-size: 15px; color: var(--chalk); margin-top: 4px; }
+.veg-btn-price {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--turmeric);
+  color: var(--turmeric-ink);
+  padding: 3px 7px;
+  border-radius: 999px;
+}
+
+/* ============================================================
+   BILL TABLE
+   ============================================================ */
+.bill-table-wrap { min-height: 20px; }
+#bill-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); }
+#bill-table th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--chalk-dim);
+  font-weight: 600;
+  padding: 0 6px 8px;
+  border-bottom: 1px dashed var(--rule-strong);
+}
+#bill-table th:last-child, #bill-table td:last-child { text-align: right; }
+#bill-table td { padding: 10px 6px; font-size: 13.5px; border-bottom: 1px dashed var(--rule); vertical-align: middle; }
+#bill-table tbody tr:last-child td { border-bottom: none; }
+.col-remove { width: 30px; }
+.bill-item-name { font-family: var(--font-body); font-weight: 600; }
+.bill-remove-btn {
+  color: var(--chalk-dim);
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.bill-remove-btn:active { background: var(--panel-raised); color: var(--tomato); }
+
+.bill-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 2px solid var(--rule-strong);
+  font-family: var(--font-mono);
+}
+.bill-total-row > span:first-child {
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--chalk-dim);
+}
+#bill-total { font-size: 28px; font-weight: 700; color: var(--turmeric); }
+
+.reset-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 15px;
+  border-radius: var(--radius-md);
+  background: var(--tomato);
+  color: var(--chalk);
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: 0 6px 16px rgba(209, 74, 49, 0.35);
+}
+.reset-btn:active { background: var(--tomato-deep); }
+
+/* ============================================================
+   MANAGE VIEW
+   ============================================================ */
+.manage-head { display: flex; align-items: center; gap: 12px; }
+.manage-head h2 { font-size: 18px; margin: 0; font-weight: 700; }
+
+.veg-list { display: flex; flex-direction: column; gap: 8px; }
+.veg-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  text-align: left;
+  width: 100%;
+}
+.veg-list-item-emoji { font-size: 22px; }
+.veg-list-item-info { flex: 1; }
+.veg-list-item-name { font-weight: 700; font-size: 15px; }
+.veg-list-item-price { font-family: var(--font-mono); font-size: 13px; color: var(--turmeric); margin-top: 2px; }
+.veg-list-item-edit { font-size: 13px; color: var(--chalk-dim); font-family: var(--font-mono); }
+
+.add-veg-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--rule-strong);
+  color: var(--chalk);
+  font-weight: 600;
+  font-size: 14px;
+}
+.add-veg-btn:active { background: var(--panel); }
+
+.veg-form-panel {
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.veg-form-panel[hidden] { display: none; }
+.veg-form-panel h3 { margin: 0 0 2px; font-size: 16px; }
+
+.form-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--chalk-dim); }
+.form-field input {
+  background: var(--board);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  color: var(--chalk);
+  font-size: 15px;
+}
+.form-field input::placeholder { color: var(--chalk-dim); opacity: 0.6; }
+
+.form-error {
+  background: rgba(209, 74, 49, 0.15);
+  border: 1px solid var(--tomato);
+  color: var(--chalk);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  margin: 0;
+}
+.form-error[hidden] { display: none; }
+
+.veg-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.veg-form-actions-right { display: flex; gap: 8px; margin-left: auto; }
+
+.primary-btn, .secondary-btn, .danger-text-btn {
+  padding: 11px 18px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.primary-btn { background: var(--turmeric); color: var(--turmeric-ink); }
+.primary-btn:active { background: #cf9a2e; }
+.secondary-btn { background: transparent; border: 1px solid var(--rule-strong); color: var(--chalk); }
+.secondary-btn:active { background: var(--board); }
+.danger-text-btn { background: none; color: var(--tomato); padding-left: 2px; }
+
+/* ============================================================
+   MODALS / OVERLAYS
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 27, 20, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 24px;
+}
+.modal-overlay[hidden] { display: none; }
+
+.modal-box {
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+}
+.modal-message { font-weight: 700; font-size: 16px; margin: 0 0 8px; }
+.modal-sub { font-size: 13px; color: var(--chalk-dim); line-height: 1.5; margin: 0 0 18px; }
+.modal-box .primary-btn { width: 100%; }
+.modal-box p { color: var(--chalk); }
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 14px;
+  border: 3px solid var(--rule-strong);
+  border-top-color: var(--turmeric);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--panel-raised);
+  border: 1px solid var(--rule-strong);
+  color: var(--chalk);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 60;
+  box-shadow: 0 10px 24px var(--shadow);
+}
+.toast[hidden] { display: none; }
+.toast.is-success { border-color: var(--leaf); }
+.toast.is-error { border-color: var(--tomato); }
+
+/* ============================================================
+   RESPONSIVE — larger phones / small tablets
+   ============================================================ */
+@media (min-width: 400px) {
+  .last-weight-value { font-size: 22px; }
+  #bill-total { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     APP SHELL
+     ============================================================ -->
+<div id="app">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <h1 class="brand"><span class="brand-emoji">🥬</span>Mandi Scale</h1>
+    <button id="manage-toggle-btn" class="icon-btn" type="button" aria-label="Manage vegetables">⚙️<span>Manage</span></button>
+  </header>
+
+  <!-- ============================================================
+       BILLING VIEW (primary screen)
+       ============================================================ -->
+  <main id="billing-view" class="view">
+
+    <!-- Scale reader -->
+    <section class="scale-card">
+      <div class="scale-card-head">
+        <span class="tag-label">Scale reader</span>
+        <span id="engine-status" class="engine-status">Waking up the vision engine&hellip;</span>
+      </div>
+      <div id="camera-wrap" class="camera-wrap">
+        <video id="camera-feed" playsinline muted></video>
+        <div class="reticle" aria-hidden="true">
+          <span class="reticle-corner tl"></span>
+          <span class="reticle-corner tr"></span>
+          <span class="reticle-corner bl"></span>
+          <span class="reticle-corner br"></span>
+          <span class="reticle-label">FRAME JUST THE LIT NUMBER</span>
+        </div>
+        <div id="camera-placeholder" class="camera-placeholder">
+          <span class="camera-placeholder-icon">📷</span>
+          <p id="camera-placeholder-text">Starting camera&hellip;</p>
+          <button id="camera-retry-btn" class="secondary-btn" type="button" hidden>Enable camera</button>
+        </div>
+      </div>
+      <div class="last-weight-row">
+        <span class="last-weight-label">Last read</span>
+        <span id="last-weight-value" class="last-weight-value">&mdash; kg</span>
+      </div>
+      <div class="scale-format-row">
+        <label class="invert-toggle">
+          <input type="checkbox" id="invert-toggle-input" checked />
+          <span>Light digits on dark display</span>
+        </label>
+        <label class="decimal-places-field">
+          <span>Decimals</span>
+          <input type="number" id="decimal-places-input" min="0" max="4" step="1" inputmode="numeric" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Vegetable buttons -->
+    <section class="veg-buttons-card">
+      <div class="section-head">
+        <span class="tag-label">Add item</span>
+      </div>
+      <div id="veg-buttons-grid" class="veg-buttons-grid"></div>
+      <p id="no-veg-msg" class="empty-msg" hidden>No vegetables set up yet. Tap <strong>Manage</strong> above to add your first one.</p>
+    </section>
+
+    <!-- Current bill -->
+    <section class="bill-card">
+      <div class="section-head">
+        <span class="tag-label">Current bill</span>
+      </div>
+      <div class="bill-table-wrap">
+        <table id="bill-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Weight</th>
+              <th>Rate</th>
+              <th>Amount</th>
+              <th class="col-remove"></th>
+            </tr>
+          </thead>
+          <tbody id="bill-table-body"></tbody>
+        </table>
+        <p id="bill-empty-msg" class="empty-msg">No items yet. Weigh something and tap a vegetable above.</p>
+      </div>
+      <div class="bill-total-row">
+        <span>Total</span>
+        <span id="bill-total">&#8377;0.00</span>
+      </div>
+      <button id="reset-bill-btn" class="reset-btn" type="button">🧹 Reset bill &mdash; next customer</button>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       MANAGE VIEW (vegetable configuration)
+       ============================================================ -->
+  <section id="manage-view" class="view" hidden>
+    <div class="manage-head">
+      <button id="back-to-billing-btn" class="icon-btn" type="button" aria-label="Back to billing">&larr;<span>Billing</span></button>
+      <h2>Vegetables &amp; prices</h2>
+    </div>
+
+    <div id="veg-list" class="veg-list"></div>
+    <p id="veg-list-empty-msg" class="empty-msg" hidden>No vegetables yet. Add your first one below.</p>
+
+    <button id="add-veg-btn" class="add-veg-btn" type="button">&plus; Add vegetable</button>
+
+    <div id="veg-form-panel" class="veg-form-panel" hidden>
+      <h3 id="veg-form-title">Add vegetable</h3>
+
+      <label class="form-field">
+        <span>Name</span>
+        <input type="text" id="veg-name-input" placeholder="e.g. Carrot" autocomplete="off" />
+      </label>
+
+      <label class="form-field">
+        <span>Emoji <em>(optional)</em></span>
+        <input type="text" id="veg-emoji-input" placeholder="🥕" maxlength="4" autocomplete="off" />
+      </label>
+
+      <label class="form-field">
+        <span>Price per kg (&#8377;)</span>
+        <input type="number" id="veg-price-input" placeholder="e.g. 50" min="0" step="0.01" inputmode="decimal" />
+      </label>
+
+      <p id="veg-form-error" class="form-error" hidden></p>
+
+      <div class="veg-form-actions">
+        <button id="veg-form-delete-btn" class="danger-text-btn" type="button" hidden>Delete</button>
+        <div class="veg-form-actions-right">
+          <button id="veg-form-cancel-btn" class="secondary-btn" type="button">Cancel</button>
+          <button id="veg-form-save-btn" class="primary-btn" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       OVERLAYS: error modal, processing modal
+       ============================================================ -->
+  <div id="processing-overlay" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Reading the scale&hellip;</p>
+    </div>
+  </div>
+
+  <div id="error-modal" class="modal-overlay" hidden role="alertdialog" aria-labelledby="error-modal-message">
+    <div class="modal-box">
+      <p id="error-modal-message" class="modal-message">Could not read the weight.</p>
+      <p class="modal-sub">Frame <strong>only the lit number</strong> — leave out blank digit slots and the bezel around the display — then hold steady and try again.</p>
+      <button id="error-modal-retry-btn" class="primary-btn" type="button">Try again</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+</div>
+
+<!-- ============================================================
+     THIRD-PARTY LIBRARIES (loaded from CDN, client-side only)
+     ============================================================ -->
+<script async src="https://docs.opencv.org/4.8.0/opencv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<!-- ============================================================
+     APPLICATION CODE
+     ============================================================ -->
+<script>
+'use strict';
+
+/* ============================================================
+   0. SMALL HELPERS
+   ============================================================ */
+function uid(prefix) {
+  return (prefix || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function formatCurrency(amount) {
+  const safe = isFinite(amount) ? amount : 0;
+  return '\u20B9' + (Math.round((safe + Number.EPSILON) * 100) / 100).toFixed(2);
+}
+
+function formatWeight(kg) {
+  return kg.toFixed(3) + ' kg';
+}
+
+/* ============================================================
+   1. STORAGE — persistent vegetable configuration (localStorage)
+   Kept strictly separate from the in-memory current bill (Bill,
+   below): resetting a bill must never touch this data.
+   ============================================================ */
+const STORAGE_KEYS = {
+  VEGETABLES: 'mandiScale.vegetables.v1',
+  INVERT_PREF: 'mandiScale.invertDisplay.v1',
+  DECIMAL_PLACES_PREF: 'mandiScale.decimalPlaces.v1'
+};
+
+const DEFAULT_VEGETABLES = [
+  { id: 'veg_carrot', name: 'Carrot', emoji: '\uD83E\uDD55', pricePerKg: 50 },
+  { id: 'veg_potato', name: 'Potato', emoji: '\uD83E\uDD54', pricePerKg: 40 },
+  { id: 'veg_tomato', name: 'Tomato', emoji: '\uD83C\uDF45', pricePerKg: 60 },
+  { id: 'veg_onion', name: 'Onion', emoji: '\uD83E\uDDC5', pricePerKg: 45 }
+];
+
+const Storage = (() => {
+  function getVegetables() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.VEGETABLES);
+      if (raw === null) {
+        saveVegetables(DEFAULT_VEGETABLES);
+        return DEFAULT_VEGETABLES.slice();
+      }
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      console.error('Could not read vegetables from storage', err);
+      return DEFAULT_VEGETABLES.slice();
+    }
+  }
+
+  function saveVegetables(vegetables) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.VEGETABLES, JSON.stringify(vegetables));
+      return true;
+    } catch (err) {
+      console.error('Could not save vegetables to storage', err);
+      return false;
+    }
+  }
+
+  function getInvertPref() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.INVERT_PREF);
+      // Default true: most small-shop digital scales (including the EXPRO
+      // model this app was validated against) are bright LED/VFD digits on
+      // a dark background, not dark digits on a light LCD.
+      if (raw === null) return true;
+      return raw === '1';
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function saveInvertPref(value) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.INVERT_PREF, value ? '1' : '0');
+    } catch (err) {
+      /* non-fatal: just won't remember the preference */
+    }
+  }
+
+  function getDecimalPlacesPref() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.DECIMAL_PLACES_PREF);
+      const parsed = parseInt(raw, 10);
+      return Number.isInteger(parsed) && parsed >= 0 && parsed <= 4 ? parsed : 3;
+    } catch (err) {
+      return 3;
+    }
+  }
+
+  function saveDecimalPlacesPref(value) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.DECIMAL_PLACES_PREF, String(value));
+    } catch (err) {
+      /* non-fatal: just won't remember the preference */
+    }
+  }
+
+  return {
+    getVegetables, saveVegetables,
+    getInvertPref, saveInvertPref,
+    getDecimalPlacesPref, saveDecimalPlacesPref
+  };
+})();
+
+/* ============================================================
+   2. BILL — the current, temporary customer bill.
+   Items freeze the weight and price at the moment they were
+   added, so later price edits never change past bill lines.
+   ============================================================ */
+const Bill = (() => {
+  let items = [];
+  const listeners = [];
+
+  function notify() {
+    listeners.forEach((fn) => fn(items.slice()));
+  }
+
+  function onChange(fn) {
+    listeners.push(fn);
+  }
+
+  function addItem({ vegetableId, vegetableName, emoji, weight, pricePerKg }) {
+    const amount = Math.round(weight * pricePerKg * 100) / 100;
+    const item = { id: uid('item_'), vegetableId, vegetableName, emoji, weight, pricePerKg, amount };
+    items.push(item);
+    notify();
+    return item;
+  }
+
+  function removeItem(itemId) {
+    items = items.filter((it) => it.id !== itemId);
+    notify();
+  }
+
+  function reset() {
+    items = [];
+    notify();
+  }
+
+  function getItems() {
+    return items.slice();
+  }
+
+  function getTotal() {
+    return Math.round(items.reduce((sum, it) => sum + it.amount, 0) * 100) / 100;
+  }
+
+  return { addItem, removeItem, reset, getItems, getTotal, onChange };
+})();
+
+/* ============================================================
+   3. CVPIPELINE — OpenCV.js preprocessing.
+   Turns a raw cropped-display canvas into a clean, upscaled,
+   black-on-white binary image that OCR reads reliably,
+   regardless of whether the physical display is dark digits on
+   a light LCD or bright digits on a dark LED.
+   ============================================================ */
+const CVPipeline = (() => {
+  let ready = false;
+  let failed = false;
+
+  function waitForOpenCv(timeoutMs) {
+    const deadline = Date.now() + timeoutMs;
+    return new Promise((resolve) => {
+      (function poll() {
+        if (window.cv && window.cv.Mat) {
+          ready = true;
+          resolve(true);
+          return;
+        }
+        if (Date.now() > deadline) {
+          failed = true;
+          resolve(false);
+          return;
+        }
+        setTimeout(poll, 200);
+      })();
+    });
+  }
+
+  function isReady() {
+    return ready;
+  }
+
+  function hasFailed() {
+    return failed;
+  }
+
+  // sourceCanvas: the cropped display region, straight off the camera.
+  // options.invert: true when the display shows light digits on a dark background.
+  function preprocess(sourceCanvas, options) {
+    const invert = !!(options && options.invert);
+    const mats = [];
+    const track = (m) => { mats.push(m); return m; };
+
+    try {
+      const src = track(cv.imread(sourceCanvas));
+      const gray = track(new cv.Mat());
+      cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
+
+      // Upscale first so thresholding has more pixels of each digit to work with.
+      const scaled = track(new cv.Mat());
+      const dsize = new cv.Size(gray.cols * 3, gray.rows * 3);
+      cv.resize(gray, scaled, dsize, 0, 0, cv.INTER_CUBIC);
+
+      const blurred = track(new cv.Mat());
+      cv.GaussianBlur(scaled, blurred, new cv.Size(5, 5), 0);
+
+      const thresh = track(new cv.Mat());
+      const threshType = (invert ? cv.THRESH_BINARY_INV : cv.THRESH_BINARY) + cv.THRESH_OTSU;
+      cv.threshold(blurred, thresh, 0, 255, threshType);
+
+      const kernel = track(cv.Mat.ones(2, 2, cv.CV_8U));
+      const cleaned = track(new cv.Mat());
+      cv.morphologyEx(thresh, cleaned, cv.MORPH_CLOSE, kernel);
+
+      const bordered = track(new cv.Mat());
+      cv.copyMakeBorder(cleaned, bordered, 24, 24, 24, 24, cv.BORDER_CONSTANT, new cv.Scalar(255));
+
+      const outCanvas = document.createElement('canvas');
+      cv.imshow(outCanvas, bordered);
+      return outCanvas;
+    } finally {
+      mats.forEach((m) => m.delete());
+    }
+  }
+
+  return { waitForOpenCv, isReady, hasFailed, preprocess };
+})();
+
+/* ============================================================
+   4. OCR — Tesseract.js digit recognition.
+   One worker is created lazily and reused for every read.
+   ============================================================ */
+const OCR = (() => {
+  let workerPromise = null;
+  let failed = false;
+
+  function getWorker() {
+    if (!workerPromise) {
+      // Wrapped in Promise.resolve().then(...) so that a missing/failed CDN
+      // script (Tesseract undefined) rejects the promise instead of throwing
+      // synchronously and crashing the caller.
+      workerPromise = Promise.resolve()
+        .then(() => {
+          if (typeof Tesseract === 'undefined') {
+            throw new Error('Tesseract.js did not load.');
+          }
+          return Tesseract.createWorker('eng');
+        })
+        .then(async (worker) => {
+          await worker.setParameters({
+            tessedit_char_whitelist: '0123456789.',
+            tessedit_pageseg_mode: '8' // PSM.SINGLE_WORD — validated against a real scale photo:
+                                        // SINGLE_LINE (7) consistently returned nothing, SINGLE_WORD found the digits.
+          });
+          return worker;
+        })
+        .catch((err) => {
+          failed = true;
+          throw err;
+        });
+    }
+    return workerPromise;
+  }
+
+  async function readDigits(canvas) {
+    const worker = await getWorker();
+    const { data } = await worker.recognize(canvas);
+    return data && data.text ? data.text : '';
+  }
+
+  function hasFailed() {
+    return failed;
+  }
+
+  return { getWorker, readDigits, hasFailed };
+})();
+
+/* ============================================================
+   5. CAMERA — getUserMedia stream + frame/ROI capture.
+   ============================================================ */
+const Camera = (() => {
+  let stream = null;
+
+  async function start(videoEl) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const err = new Error('Camera API not available in this browser.');
+      err.code = 'unsupported';
+      throw err;
+    }
+    if (window.isSecureContext === false) {
+      const err = new Error('Camera needs a secure connection.');
+      err.code = 'insecure';
+      throw err;
+    }
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    });
+    videoEl.srcObject = stream;
+    try {
+      await videoEl.play();
+    } catch (err) {
+      // Some browsers block autoplay until a user gesture; the retry button covers this.
+    }
+  }
+
+  function stop() {
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+  }
+
+  function isActive() {
+    return !!stream;
+  }
+
+  // Crops the video frame to whatever the on-screen ROI reticle currently covers,
+  // correctly accounting for `object-fit: cover` scaling, then upscales the crop
+  // a bit for a friendlier OCR input size.
+  function captureRoi(videoEl, roiEl, containerEl) {
+    const videoW = videoEl.videoWidth;
+    const videoH = videoEl.videoHeight;
+    if (!videoW || !videoH) return null;
+
+    const containerRect = containerEl.getBoundingClientRect();
+    const roiRect = roiEl.getBoundingClientRect();
+    const containerW = containerRect.width;
+    const containerH = containerRect.height;
+    if (!containerW || !containerH) return null;
+
+    const scale = Math.max(containerW / videoW, containerH / videoH);
+    const displayedW = videoW * scale;
+    const displayedH = videoH * scale;
+    const offsetX = (displayedW - containerW) / 2;
+    const offsetY = (displayedH - containerH) / 2;
+
+    const roiLeft = roiRect.left - containerRect.left;
+    const roiTop = roiRect.top - containerRect.top;
+
+    const srcX = Math.max(0, (roiLeft + offsetX) / scale);
+    const srcY = Math.max(0, (roiTop + offsetY) / scale);
+    const srcW = Math.min(videoW - srcX, roiRect.width / scale);
+    const srcH = Math.min(videoH - srcY, roiRect.height / scale);
+    if (srcW <= 0 || srcH <= 0) return null;
+
+    const outScale = Math.max(1, 480 / srcW);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(srcW * outScale);
+    canvas.height = Math.round(srcH * outScale);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(videoEl, srcX, srcY, srcW, srcH, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  return { start, stop, isActive, captureRoi };
+})();
+
+/* ============================================================
+   6. WEIGHTREADER — the single door between the billing system
+   and computer vision. Everything else in the app only ever
+   calls readWeightFromFrame() and gets back a plain number (or
+   a reason it failed) — it never needs to know how CV/OCR work.
+   ============================================================ */
+const WeightReader = (() => {
+  // Digital scales almost always print a FIXED number of decimal places
+  // (this app was tuned against a real "EXPRO" shop scale that always shows
+  // exactly 3: 0.040, 1.250, 12.500 ...). Detecting the decimal POINT glyph
+  // itself from a photographed 7-segment display turned out to be the least
+  // reliable part of the whole pipeline — it's a single small dot that
+  // easily merges into a neighbouring digit under thresholding, and a wrong
+  // guess there is a 10x/100x/1000x billing error, not just a rounding one.
+  // So instead of trusting where OCR thinks the dot is, we read the raw
+  // digit characters only and place the decimal a fixed number of places
+  // from the right — "decimalPlaces" is user-configurable to match other
+  // scales. A dropped leading zero (the most common single-character miss,
+  // since the leftmost digit on a mostly-empty display is often the
+  // faintest) doesn't change the result either way.
+  const MAX_PLAUSIBLE_DIGITS = 6;
+
+  function parseWeight(rawText, decimalPlaces) {
+    const places = Number.isInteger(decimalPlaces) ? decimalPlaces : 3;
+    if (!rawText) return null;
+    const digits = rawText.replace(/[^0-9]/g, '');
+    if (!digits || digits.length > MAX_PLAUSIBLE_DIGITS) return null;
+    const value = parseInt(digits, 10) / Math.pow(10, places);
+    if (!isFinite(value) || value <= 0 || value > 500) return null;
+    return Math.round(value * 1000) / 1000;
+  }
+
+  async function readWeightFromFrame(elements, options) {
+    const { video, roi, container } = elements;
+
+    const rawCanvas = Camera.captureRoi(video, roi, container);
+    if (!rawCanvas) {
+      return { ok: false, reason: 'capture' };
+    }
+    if (!CVPipeline.isReady()) {
+      return { ok: false, reason: 'cv-not-ready' };
+    }
+
+    let processedCanvas;
+    try {
+      processedCanvas = CVPipeline.preprocess(rawCanvas, options);
+    } catch (err) {
+      console.error('CV preprocessing failed', err);
+      return { ok: false, reason: 'cv-error' };
+    }
+
+    let text;
+    try {
+      text = await OCR.readDigits(processedCanvas);
+    } catch (err) {
+      console.error('OCR failed', err);
+      return { ok: false, reason: 'ocr-error' };
+    }
+
+    const weight = parseWeight(text, options && options.decimalPlaces);
+    if (weight === null) {
+      return { ok: false, reason: 'no-match', rawText: text };
+    }
+    return { ok: true, weight, rawText: text };
+  }
+
+  return { readWeightFromFrame, parseWeight };
+})();
+
+/* ============================================================
+   7. UI — DOM rendering and event wiring.
+   ============================================================ */
+const UI = (() => {
+  const dom = {};
+  let editingVegetableId = null;
+  let lastAttemptedVegetableId = null;
+  let toastTimer = null;
+
+  function cacheDom() {
+    dom.manageToggleBtn = document.getElementById('manage-toggle-btn');
+    dom.backToBillingBtn = document.getElementById('back-to-billing-btn');
+    dom.billingView = document.getElementById('billing-view');
+    dom.manageView = document.getElementById('manage-view');
+
+    dom.engineStatus = document.getElementById('engine-status');
+
+    dom.cameraWrap = document.getElementById('camera-wrap');
+    dom.cameraFeed = document.getElementById('camera-feed');
+    dom.reticle = document.querySelector('.reticle');
+    dom.cameraPlaceholder = document.getElementById('camera-placeholder');
+    dom.cameraPlaceholderText = document.getElementById('camera-placeholder-text');
+    dom.cameraRetryBtn = document.getElementById('camera-retry-btn');
+
+    dom.lastWeightValue = document.getElementById('last-weight-value');
+    dom.invertToggleInput = document.getElementById('invert-toggle-input');
+    dom.decimalPlacesInput = document.getElementById('decimal-places-input');
+
+    dom.vegButtonsGrid = document.getElementById('veg-buttons-grid');
+    dom.noVegMsg = document.getElementById('no-veg-msg');
+
+    dom.billTable = document.getElementById('bill-table');
+    dom.billTableBody = document.getElementById('bill-table-body');
+    dom.billEmptyMsg = document.getElementById('bill-empty-msg');
+    dom.billTotal = document.getElementById('bill-total');
+    dom.resetBillBtn = document.getElementById('reset-bill-btn');
+
+    dom.vegList = document.getElementById('veg-list');
+    dom.vegListEmptyMsg = document.getElementById('veg-list-empty-msg');
+    dom.addVegBtn = document.getElementById('add-veg-btn');
+
+    dom.vegFormPanel = document.getElementById('veg-form-panel');
+    dom.vegFormTitle = document.getElementById('veg-form-title');
+    dom.vegNameInput = document.getElementById('veg-name-input');
+    dom.vegEmojiInput = document.getElementById('veg-emoji-input');
+    dom.vegPriceInput = document.getElementById('veg-price-input');
+    dom.vegFormError = document.getElementById('veg-form-error');
+    dom.vegFormDeleteBtn = document.getElementById('veg-form-delete-btn');
+    dom.vegFormCancelBtn = document.getElementById('veg-form-cancel-btn');
+    dom.vegFormSaveBtn = document.getElementById('veg-form-save-btn');
+
+    dom.processingOverlay = document.getElementById('processing-overlay');
+    dom.errorModal = document.getElementById('error-modal');
+    dom.errorModalMessage = document.getElementById('error-modal-message');
+    dom.errorModalRetryBtn = document.getElementById('error-modal-retry-btn');
+
+    dom.toast = document.getElementById('toast');
+  }
+
+  /* ---------- view switching ---------- */
+  function showView(name) {
+    dom.billingView.hidden = name !== 'billing';
+    dom.manageView.hidden = name !== 'manage';
+    if (name === 'manage') {
+      renderVegList();
+      closeVegForm();
+    }
+  }
+
+  /* ---------- billing: vegetable buttons ---------- */
+  function renderVegButtons() {
+    const vegetables = Storage.getVegetables();
+    dom.vegButtonsGrid.innerHTML = '';
+    dom.noVegMsg.hidden = vegetables.length !== 0;
+
+    vegetables.forEach((veg) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'veg-btn';
+      btn.setAttribute('aria-label', 'Add ' + veg.name);
+      btn.innerHTML =
+        '<span class="veg-btn-price">' + formatCurrency(veg.pricePerKg) + '/kg</span>' +
+        '<span class="veg-btn-emoji">' + (veg.emoji || '\uD83E\uDD6C') + '</span>' +
+        '<span class="veg-btn-name">' + escapeHtml(veg.name) + '</span>';
+      btn.addEventListener('click', () => handleVegButtonPress(veg.id));
+      dom.vegButtonsGrid.appendChild(btn);
+    });
+  }
+
+  /* ---------- billing: bill table ---------- */
+  function renderBill(items) {
+    items = items || Bill.getItems();
+    dom.billTableBody.innerHTML = '';
+    const empty = items.length === 0;
+    dom.billTable.hidden = empty;
+    dom.billEmptyMsg.hidden = !empty;
+
+    items.forEach((item) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td class="bill-item-name">' + (item.emoji || '') + ' ' + escapeHtml(item.vegetableName) + '</td>' +
+        '<td>' + formatWeight(item.weight) + '</td>' +
+        '<td>' + formatCurrency(item.pricePerKg) + '/kg</td>' +
+        '<td>' + formatCurrency(item.amount) + '</td>' +
+        '<td class="col-remove"></td>';
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'bill-remove-btn';
+      removeBtn.setAttribute('aria-label', 'Remove ' + item.vegetableName);
+      removeBtn.textContent = '\u00D7';
+      removeBtn.addEventListener('click', () => Bill.removeItem(item.id));
+      tr.querySelector('.col-remove').appendChild(removeBtn);
+      dom.billTableBody.appendChild(tr);
+    });
+
+    dom.billTotal.textContent = formatCurrency(Bill.getTotal());
+  }
+
+  /* ---------- manage view ---------- */
+  function renderVegList() {
+    const vegetables = Storage.getVegetables();
+    dom.vegList.innerHTML = '';
+    dom.vegListEmptyMsg.hidden = vegetables.length !== 0;
+
+    vegetables.forEach((veg) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'veg-list-item';
+      item.innerHTML =
+        '<span class="veg-list-item-emoji">' + (veg.emoji || '\uD83E\uDD6C') + '</span>' +
+        '<span class="veg-list-item-info">' +
+          '<span class="veg-list-item-name">' + escapeHtml(veg.name) + '</span>' +
+          '<span class="veg-list-item-price">' + formatCurrency(veg.pricePerKg) + '/kg</span>' +
+        '</span>' +
+        '<span class="veg-list-item-edit">Edit</span>';
+      item.addEventListener('click', () => openVegForm(veg));
+      dom.vegList.appendChild(item);
+    });
+  }
+
+  function openVegForm(veg) {
+    editingVegetableId = veg ? veg.id : null;
+    dom.vegFormTitle.textContent = veg ? 'Edit vegetable' : 'Add vegetable';
+    dom.vegNameInput.value = veg ? veg.name : '';
+    dom.vegEmojiInput.value = veg && veg.emoji ? veg.emoji : '';
+    dom.vegPriceInput.value = veg ? veg.pricePerKg : '';
+    dom.vegFormDeleteBtn.hidden = !veg;
+    hideFormError();
+    dom.vegFormPanel.hidden = false;
+  }
+
+  function closeVegForm() {
+    dom.vegFormPanel.hidden = true;
+    editingVegetableId = null;
+    hideFormError();
+  }
+
+  function showFormError(msg) {
+    dom.vegFormError.textContent = msg;
+    dom.vegFormError.hidden = false;
+  }
+
+  function hideFormError() {
+    dom.vegFormError.hidden = true;
+  }
+
+  function saveVegForm() {
+    const name = dom.vegNameInput.value.trim();
+    const emoji = dom.vegEmojiInput.value.trim();
+    const priceRaw = dom.vegPriceInput.value;
+    const price = parseFloat(priceRaw);
+
+    if (!name) {
+      showFormError('Please enter a name.');
+      return;
+    }
+    if (priceRaw === '' || !isFinite(price) || price < 0) {
+      showFormError('Enter a valid price per kg (0 or more).');
+      return;
+    }
+
+    const wasEditing = !!editingVegetableId;
+    const vegetables = Storage.getVegetables();
+
+    if (wasEditing) {
+      const idx = vegetables.findIndex((v) => v.id === editingVegetableId);
+      if (idx > -1) {
+        vegetables[idx] = { ...vegetables[idx], name, emoji, pricePerKg: price };
+      }
+    } else {
+      vegetables.push({ id: uid('veg_'), name, emoji, pricePerKg: price });
+    }
+
+    Storage.saveVegetables(vegetables);
+    closeVegForm();
+    renderVegList();
+    renderVegButtons();
+    showToast(wasEditing ? 'Vegetable updated.' : 'Vegetable added.', 'success');
+  }
+
+  function deleteCurrentVeg() {
+    if (!editingVegetableId) return;
+    const ok = window.confirm('Remove this vegetable from your list?');
+    if (!ok) return;
+    const vegetables = Storage.getVegetables().filter((v) => v.id !== editingVegetableId);
+    Storage.saveVegetables(vegetables);
+    closeVegForm();
+    renderVegList();
+    renderVegButtons();
+    showToast('Vegetable removed.', 'success');
+  }
+
+  /* ---------- weight capture flow ---------- */
+  async function handleVegButtonPress(vegId) {
+    const veg = Storage.getVegetables().find((v) => v.id === vegId);
+    if (!veg) return;
+    lastAttemptedVegetableId = vegId;
+
+    if (!Camera.isActive()) {
+      showError('Camera is not available. Enable camera access, then try again.');
+      return;
+    }
+    if (!CVPipeline.isReady()) {
+      showError('Still warming up the vision engine \u2014 give it a few seconds and try again.');
+      return;
+    }
+
+    showProcessing(true);
+    const options = {
+      invert: dom.invertToggleInput.checked,
+      decimalPlaces: readDecimalPlacesInput()
+    };
+    const result = await WeightReader.readWeightFromFrame(
+      { video: dom.cameraFeed, roi: dom.reticle, container: dom.cameraWrap },
+      options
+    );
+    showProcessing(false);
+
+    if (!result.ok) {
+      showError(errorMessageForReason(result.reason));
+      return;
+    }
+
+    dom.lastWeightValue.textContent = formatWeight(result.weight);
+    Bill.addItem({
+      vegetableId: veg.id,
+      vegetableName: veg.name,
+      emoji: veg.emoji,
+      weight: result.weight,
+      pricePerKg: veg.pricePerKg
+    });
+    showToast((veg.emoji || '') + ' ' + veg.name + ' added \u2014 ' + formatWeight(result.weight), 'success');
+  }
+
+  function errorMessageForReason(reason) {
+    switch (reason) {
+      case 'cv-not-ready':
+        return 'Still warming up the vision engine \u2014 give it a few seconds and try again.';
+      case 'capture':
+        return 'Could not grab a camera frame. Make sure the camera is running and try again.';
+      default:
+        return 'Could not read the weight.';
+    }
+  }
+
+  /* ---------- overlays ---------- */
+  function showProcessing(show) {
+    dom.processingOverlay.hidden = !show;
+  }
+
+  function showError(message) {
+    dom.errorModalMessage.textContent = message;
+    dom.errorModal.hidden = false;
+  }
+
+  function hideError() {
+    dom.errorModal.hidden = true;
+  }
+
+  function showToast(message, type) {
+    clearTimeout(toastTimer);
+    dom.toast.textContent = message;
+    dom.toast.className = 'toast' + (type ? ' is-' + type : '');
+    dom.toast.hidden = false;
+    toastTimer = setTimeout(() => { dom.toast.hidden = true; }, 2200);
+  }
+
+  /* ---------- camera lifecycle ---------- */
+  async function startCamera() {
+    updateCameraPlaceholder('loading', 'Starting camera\u2026');
+    try {
+      await Camera.start(dom.cameraFeed);
+      updateCameraPlaceholder('hidden', '');
+    } catch (err) {
+      console.error('Camera start failed', err);
+      updateCameraPlaceholder('error', cameraErrorMessage(err));
+    }
+  }
+
+  function cameraErrorMessage(err) {
+    if (err && err.code === 'insecure') return 'Open this page over HTTPS (or localhost) to use the camera.';
+    if (err && err.name === 'NotAllowedError') return 'Camera permission was denied. Allow camera access in your browser settings, then retry.';
+    if (err && err.name === 'NotFoundError') return 'No camera was found on this device.';
+    if (err && err.code === 'unsupported') return 'This browser does not support camera access.';
+    return 'Could not start the camera. Check permissions and try again.';
+  }
+
+  function updateCameraPlaceholder(state, message) {
+    if (state === 'hidden') {
+      dom.cameraPlaceholder.hidden = true;
+      return;
+    }
+    dom.cameraPlaceholder.hidden = false;
+    dom.cameraPlaceholderText.textContent = message;
+    dom.cameraRetryBtn.hidden = state !== 'error';
+  }
+
+  function updateEngineStatus(text, state) {
+    dom.engineStatus.textContent = text;
+    dom.engineStatus.classList.remove('is-ready', 'is-error');
+    if (state === 'ready') dom.engineStatus.classList.add('is-ready');
+    if (state === 'error') dom.engineStatus.classList.add('is-error');
+  }
+
+  function restorePrefs() {
+    dom.invertToggleInput.checked = Storage.getInvertPref();
+    dom.decimalPlacesInput.value = Storage.getDecimalPlacesPref();
+  }
+
+  function readDecimalPlacesInput() {
+    const parsed = parseInt(dom.decimalPlacesInput.value, 10);
+    return Number.isInteger(parsed) && parsed >= 0 && parsed <= 4 ? parsed : 3;
+  }
+
+  /* ---------- misc ---------- */
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  function bindEvents() {
+    dom.manageToggleBtn.addEventListener('click', () => showView('manage'));
+    dom.backToBillingBtn.addEventListener('click', () => showView('billing'));
+
+    dom.addVegBtn.addEventListener('click', () => openVegForm(null));
+    dom.vegFormCancelBtn.addEventListener('click', closeVegForm);
+    dom.vegFormSaveBtn.addEventListener('click', saveVegForm);
+    dom.vegFormDeleteBtn.addEventListener('click', deleteCurrentVeg);
+
+    dom.resetBillBtn.addEventListener('click', () => {
+      if (Bill.getItems().length === 0) return;
+      const ok = window.confirm('Start a new bill? This clears all items for the next customer.');
+      if (ok) {
+        Bill.reset();
+        showToast('Bill reset \u2014 ready for the next customer.', 'success');
+      }
+    });
+
+    dom.errorModalRetryBtn.addEventListener('click', () => {
+      hideError();
+      if (lastAttemptedVegetableId) handleVegButtonPress(lastAttemptedVegetableId);
+    });
+
+    dom.cameraRetryBtn.addEventListener('click', startCamera);
+
+    dom.invertToggleInput.addEventListener('change', () => {
+      Storage.saveInvertPref(dom.invertToggleInput.checked);
+    });
+
+    dom.decimalPlacesInput.addEventListener('change', () => {
+      const places = readDecimalPlacesInput();
+      dom.decimalPlacesInput.value = places;
+      Storage.saveDecimalPlacesPref(places);
+    });
+  }
+
+  return {
+    cacheDom, bindEvents, showView,
+    renderVegButtons, renderBill, renderVegList,
+    startCamera, updateEngineStatus, restorePrefs
+  };
+})();
+
+/* ============================================================
+   8. APP — bootstrap
+   ============================================================ */
+const App = (() => {
+  async function init() {
+    UI.cacheDom();
+    UI.bindEvents();
+    UI.renderVegButtons();
+    UI.renderBill();
+    UI.restorePrefs();
+    Bill.onChange(UI.renderBill);
+
+    UI.updateEngineStatus('Waking up the vision engine\u2026', 'loading');
+
+    const cameraPromise = UI.startCamera();
+    const cvPromise = CVPipeline.waitForOpenCv(25000);
+    const ocrPromise = OCR.getWorker().catch((err) => {
+      console.error('OCR worker failed to start', err);
+      return null;
+    });
+
+    const [cvReady, ocrWorker] = await Promise.all([cvPromise, ocrPromise]);
+
+    if (cvReady && ocrWorker) {
+      UI.updateEngineStatus('Vision engine ready', 'ready');
+    } else if (!cvReady) {
+      UI.updateEngineStatus('Vision engine failed to load \u2014 check your connection and reload.', 'error');
+    } else {
+      UI.updateEngineStatus('OCR engine failed to load \u2014 check your connection and reload.', 'error');
+    }
+
+    await cameraPromise;
+  }
+
+  return { init };
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  App.init();
+});
+</script>
+</body>
+</html>
